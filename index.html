@@ -1,0 +1,764 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le Petit Erick — Cardápio Digital</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display (Luxo) & Inter (Legibilidade) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        bistro: {
+                            bg: '#0c0b0e',
+                            card: '#16141a',
+                            cardHover: '#1e1b24',
+                            gold: '#d4af37',
+                            goldLight: '#f3d879',
+                            goldDark: '#9e7f1e',
+                            border: '#2c2735'
+                        }
+                    },
+                    animation: {
+                        'shake': 'shake 0.45s cubic-bezier(.36,.07,.19,.97) both',
+                    },
+                    keyframes: {
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-bistro-bg text-stone-100 font-sans antialiased min-h-screen selection:bg-bistro-gold selection:text-black">
+
+    <!-- Notificação Flutuante (Toast / Aviso) -->
+    <div id="toast-alert" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] bg-red-950/95 border border-red-500/70 text-red-100 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md flex items-center gap-3 transition-all">
+        <i data-lucide="alert-circle" class="w-5 h-5 text-red-400 shrink-0"></i>
+        <span id="toast-message" class="text-sm font-medium leading-snug">Escolha pelo menos 1 item do cardápio!</span>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TELA 1: BOAS-VINDAS & IDENTIFICAÇÃO        -->
+    <!-- ========================================== -->
+    <section id="welcome-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-[#1a1622] via-bistro-bg to-bistro-bg">
+        <div class="w-full max-w-md bg-bistro-card border border-bistro-gold/40 rounded-3xl p-6 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.85)] text-center space-y-6">
+            <div class="space-y-2.5">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bistro-gold/10 border border-bistro-gold/30 text-bistro-gold text-[11px] font-medium tracking-widest uppercase">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span>Experiência Exclusiva</span>
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                </div>
+
+                <h1 class="font-serif text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-bistro-goldLight via-bistro-gold to-bistro-goldLight tracking-tight">
+                    Le Petit Erick
+                </h1>
+
+                <p class="font-serif italic text-stone-300 text-base sm:text-lg">
+                    “Preparamos na cozinha do Erick”
+                </p>
+            </div>
+
+            <div class="h-px bg-gradient-to-r from-transparent via-bistro-border to-transparent"></div>
+
+            <!-- Formulário de Nome + Botão Avançar em Destaque -->
+            <form id="welcome-form" onsubmit="handleAdvanceToMenu(event)" class="space-y-4 text-left">
+                <div>
+                    <label for="customer-name" class="block text-sm font-semibold text-bistro-goldLight mb-2 flex items-center gap-1.5">
+                        <i data-lucide="user" class="w-4 h-4 text-bistro-gold"></i>
+                        <span>Qual é o seu nome?</span>
+                    </label>
+                    <input type="text" id="customer-name" autocomplete="name" placeholder="Digite seu nome para começar..." 
+                        class="w-full bg-bistro-bg border-2 border-bistro-border focus:border-bistro-gold rounded-2xl px-4 py-3.5 text-base text-stone-100 placeholder-stone-500 outline-none transition shadow-inner">
+                </div>
+
+                <button type="submit" id="btn-advance"
+                    class="w-full bg-gradient-to-r from-bistro-goldDark via-bistro-gold to-bistro-goldLight text-black font-extrabold text-base sm:text-lg tracking-wider uppercase py-4 px-6 rounded-2xl shadow-[0_8px_30px_rgba(212,175,55,0.45)] hover:brightness-110 active:scale-95 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                    <span>Avançar</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5 stroke-[2.5]"></i>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TELA 2: CARDÁPIO & PEDIDO                  -->
+    <!-- ========================================== -->
+    <div id="menu-screen" class="hidden pb-48 sm:pb-44">
+        <!-- Cabeçalho Luxuoso do Restaurante -->
+        <header class="relative overflow-hidden border-b border-bistro-border bg-gradient-to-b from-[#1a1622] to-bistro-bg pt-7 pb-6 px-4 text-center">
+            <div class="max-w-2xl mx-auto">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bistro-gold/10 border border-bistro-gold/30 text-bistro-gold text-xs font-medium tracking-widest uppercase mb-3">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span>Haute Cuisine &amp; Gastronomia Exclusiva</span>
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                </div>
+                
+                <h1 class="font-serif text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-bistro-goldLight via-bistro-gold to-bistro-goldLight tracking-tight">
+                    Le Petit Erick
+                </h1>
+                
+                <p class="font-serif italic text-stone-300 text-base sm:text-lg mt-1.5 max-w-md mx-auto">
+                    “Preparamos na cozinha do Erick”
+                </p>
+
+                <!-- Badge com o Nome do Cliente e opção de editar -->
+                <div class="mt-4 inline-flex items-center gap-2 bg-bistro-card border border-bistro-border px-3.5 py-1.5 rounded-full text-xs text-stone-300">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5 text-bistro-gold"></i>
+                    <span>Comanda de: <strong id="display-customer-name" class="text-bistro-goldLight font-semibold">Cliente</strong></span>
+                    <button type="button" onclick="backToWelcome()" class="ml-1 text-[11px] text-stone-400 hover:text-bistro-gold underline transition">
+                        alterar
+                    </button>
+                </div>
+
+                <!-- Barra de Navegação Rápida por Categorias -->
+                <nav aria-label="Categorias do Cardápio" class="mt-5 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+                    <a href="#sec-entradas" class="shrink-0 px-3.5 py-1.5 rounded-full bg-bistro-card border border-bistro-border hover:border-bistro-gold/60 text-xs sm:text-sm font-medium text-stone-200 transition">
+                        🥂 Entradas
+                    </a>
+                    <a href="#sec-principais" class="shrink-0 px-3.5 py-1.5 rounded-full bg-bistro-card border border-bistro-border hover:border-bistro-gold/60 text-xs sm:text-sm font-medium text-stone-200 transition">
+                        🍽️ Pratos Principais
+                    </a>
+                    <a href="#sec-bebidas" class="shrink-0 px-3.5 py-1.5 rounded-full bg-bistro-card border border-bistro-border hover:border-bistro-gold/60 text-xs sm:text-sm font-medium text-stone-200 transition">
+                        🧊 Bebidas
+                    </a>
+                    <a href="#sec-sobremesas" class="shrink-0 px-3.5 py-1.5 rounded-full bg-bistro-card border border-bistro-border hover:border-bistro-gold/60 text-xs sm:text-sm font-medium text-stone-200 transition">
+                        🍨 Sobremesas
+                    </a>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Conteúdo Principal do Cardápio -->
+        <main id="menu-container" class="max-w-2xl mx-auto px-4 pt-6 pb-20 space-y-10">
+            <!-- Os itens serão renderizados via JavaScript -->
+        </main>
+
+        <!-- Barra Inferior Fixa (Resumo & Encerrar Pedido) -->
+        <footer class="fixed bottom-0 inset-x-0 z-40 bg-[#121016]/95 backdrop-blur-lg border-t border-bistro-border px-4 py-3.5 shadow-[0_-10px_30px_rgba(0,0,0,0.7)]">
+            <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+                <!-- Contador / Botão para Ver Resumo -->
+                <button type="button" id="btn-view-cart" onclick="toggleCartDrawer()" 
+                    class="flex items-center gap-3 text-left p-2 rounded-xl hover:bg-white/5 transition group">
+                    <div class="relative bg-bistro-gold/15 border border-bistro-gold/40 p-2.5 rounded-xl text-bistro-gold">
+                        <i data-lucide="utensils" class="w-5 h-5"></i>
+                        <span id="badge-count" class="absolute -top-2 -right-2 bg-bistro-gold text-black text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">
+                            0
+                        </span>
+                    </div>
+                    <div>
+                        <p id="footer-status-title" class="text-sm font-semibold text-stone-200 group-hover:text-bistro-gold transition">
+                            Nenhum prato escolhido
+                        </p>
+                        <p id="footer-status-sub" class="text-xs text-stone-400">
+                            Obrigatório escolher pelo menos 1 item
+                        </p>
+                    </div>
+                </button>
+
+                <!-- Botão Principal: Encerrar Pedido -->
+                <button type="button" id="btn-finish-order" onclick="handleFinishOrder()"
+                    class="shrink-0 bg-stone-800 text-stone-400 border border-stone-700 font-semibold text-sm sm:text-base px-5 py-3.5 rounded-2xl flex items-center gap-2 transition-all duration-200 cursor-pointer active:scale-95">
+                    <span>Encerrar Pedido</span>
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Drawer / Gaveta de Revisão do Pedido -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/75 backdrop-blur-sm" onclick="toggleCartDrawer()"></div>
+        <div class="absolute bottom-0 inset-x-0 max-w-2xl mx-auto bg-bistro-card border-t border-bistro-gold/40 rounded-t-3xl p-5 sm:p-6 shadow-2xl max-h-[82vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-bistro-border">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="scroll-text" class="w-5 h-5 text-bistro-gold"></i>
+                    <h2 class="font-serif text-xl font-bold text-bistro-goldLight">Sua Comanda VIP</h2>
+                </div>
+                <button type="button" onclick="toggleCartDrawer()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-stone-300">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="cart-drawer-items" class="py-4 overflow-y-auto space-y-3 flex-1">
+                <!-- Itens selecionados aparecem aqui -->
+            </div>
+
+            <div class="pt-3 border-t border-bistro-border flex items-center justify-between gap-3">
+                <button type="button" onclick="clearOrder()" class="px-4 py-3 rounded-xl text-xs font-medium text-red-400 hover:bg-red-950/40 transition">
+                    Limpar tudo
+                </button>
+                <button type="button" onclick="toggleCartDrawer(); handleFinishOrder();" 
+                    class="flex-1 bg-gradient-to-r from-bistro-goldDark via-bistro-gold to-bistro-goldLight text-black font-bold py-3.5 px-5 rounded-2xl shadow-lg hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2">
+                    <span>Enviar Pedido no WhatsApp</span>
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação & Link Direto para o WhatsApp -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+        <div class="relative w-full max-w-md bg-bistro-card border border-bistro-gold/50 rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
+                    <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+                </div>
+                <h2 class="font-serif text-2xl font-bold text-bistro-goldLight">Pedido Pronto para Envio!</h2>
+                <p class="text-xs text-stone-400">
+                    Abrindo o WhatsApp do Chef <span class="text-stone-200 font-medium">(91) 92004-2733</span>...
+                </p>
+            </div>
+
+            <!-- Prévia da Comanda Formatada -->
+            <div class="bg-bistro-bg border border-bistro-border rounded-2xl p-3.5 max-h-56 overflow-y-auto">
+                <pre id="whatsapp-preview-text" class="whitespace-pre-wrap font-sans text-xs sm:text-sm text-stone-200 leading-relaxed"></pre>
+            </div>
+
+            <!-- Botões de Ação do Modal -->
+            <div class="space-y-2.5">
+                <a id="whatsapp-direct-link" href="#" target="_blank" rel="noopener noreferrer"
+                    class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition active:scale-95">
+                    <i data-lucide="external-link" class="w-5 h-5"></i>
+                    <span>Abrir WhatsApp Agora</span>
+                </a>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="copyOrderText()" id="btn-copy-order"
+                        class="bg-bistro-bg hover:bg-white/5 border border-bistro-border text-stone-200 text-xs font-semibold py-3 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="copy" class="w-4 h-4 text-bistro-gold"></i>
+                        <span>Copiar Texto</span>
+                    </button>
+                    <button type="button" onclick="closeConfirmModal()"
+                        class="bg-bistro-bg hover:bg-white/5 border border-bistro-border text-stone-400 text-xs font-semibold py-3 px-3 rounded-xl transition">
+                        Voltar ao Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Número oficial do WhatsApp configurado (DDI 55 + DDD 91 + 920042733)
+        const WHATSAPP_NUMBER = "5591920042733";
+
+        // Estrutura completa do Cardápio
+        const MENU_DATA = [
+            {
+                id: "sec-entradas",
+                category: "Entradas",
+                subtitle: "Para abrir o apetite com sofisticação",
+                icon: "sparkles",
+                items: [
+                    {
+                        id: "ent-1",
+                        name: "Ovet d' la pochet",
+                        description: "Pão dourado na frigideira, ovo mexido em cima do pão, presunto enrolado, queijo derretido.",
+                        tag: "Clássico da Casa"
+                    },
+                    {
+                        id: "ent-2",
+                        name: "Batate la berinte",
+                        description: "Batata frita de micro-ondas, sal (óbvio) e cheddar derretido.",
+                        tag: "Crocante"
+                    },
+                    {
+                        id: "ent-3",
+                        name: "Sharmili st'",
+                        description: "Massa de Rap10 enrolada no presunto, queijo, cheddar derretido e ovo frito, acompanhada no prato por batatas fritas com sal e queijo não derretido.",
+                        tag: "Chef Recomenda"
+                    }
+                ]
+            },
+            {
+                id: "sec-principais",
+                category: "Pratos Principais",
+                subtitle: "O ápice da alta gastronomia instantânea",
+                icon: "flame",
+                items: [
+                    {
+                        id: "pri-1",
+                        name: "Rechauffe s'",
+                        description: "Miojo com o pozinho do mal, orégano e uma folha comestível que não sei o nome.",
+                        tag: "Assinatura"
+                    },
+                    {
+                        id: "pri-2",
+                        name: "Pelê de jeguê'",
+                        description: "Hambúrguer de micro-ondas com fritas e cheddar.",
+                        tag: "Favorito"
+                    },
+                    {
+                        id: "pri-3",
+                        name: "Pripiate",
+                        description: "Igual um Rechauffe s', só que com ovo cozido esmagado — o resto é tudo igual 👍",
+                        tag: "Edição Especial"
+                    }
+                ]
+            },
+            {
+                id: "sec-bebidas",
+                category: "Bebidas",
+                subtitle: "Harmonização líquida selecionada",
+                icon: "cup-soda",
+                items: [
+                    {
+                        id: "beb-1",
+                        name: "Água com gelo",
+                        description: "H2O cristalina servida na temperatura glacial."
+                    },
+                    {
+                        id: "beb-2",
+                        name: "Água sem gelo",
+                        description: "H2O pura em temperatura ambiente, sem pedras de gelo."
+                    },
+                    {
+                        id: "beb-3",
+                        name: "Suco",
+                        description: "Refrescante seleção frutada do dia."
+                    },
+                    {
+                        id: "beb-4",
+                        name: "Refri",
+                        description: "Gaseificado gelado para acompanhar o banquete."
+                    }
+                ]
+            },
+            {
+                id: "sec-sobremesas",
+                category: "Sobremesas",
+                subtitle: "O grand finale açucarado",
+                icon: "ice-cream-cone",
+                items: [
+                    {
+                        id: "sob-1",
+                        name: "Xoc",
+                        description: "Brigadeiro com sorvete e açúcar derretido.",
+                        tag: "Doce Luxo"
+                    },
+                    {
+                        id: "sob-2",
+                        name: "Berec",
+                        description: "Sorvete, leite em pó, calda que a pessoa escolhe o sabor.",
+                        tag: "Personalizável",
+                        hasFlavorSelector: true,
+                        flavors: ["Pistache", "Chocolate", "Morango", "Caramelo"]
+                    }
+                ]
+            }
+        ];
+
+        // Estado do Pedido: { [itemId]: quantity }
+        const orderState = {};
+        let customerName = "";
+        let selectedBerecFlavor = "Pistache";
+        let toastTimeout = null;
+
+        // Calcula o total de itens selecionados no pedido
+        function getTotalItemsCount() {
+            return Object.values(orderState).reduce((sum, qty) => sum + (qty || 0), 0);
+        }
+
+        // Atualiza o rodapé fixo com contador e estilo do botão Encerrar Pedido
+        function updateFooterUI() {
+            const total = getTotalItemsCount();
+            const badgeCount = document.getElementById("badge-count");
+            const titleEl = document.getElementById("footer-status-title");
+            const subEl = document.getElementById("footer-status-sub");
+            const finishBtn = document.getElementById("btn-finish-order");
+
+            if (!badgeCount || !titleEl || !subEl || !finishBtn) return;
+
+            badgeCount.textContent = String(total);
+
+            if (total > 0) {
+                titleEl.textContent = total === 1 ? "1 item selecionado" : `${total} itens selecionados`;
+                subEl.textContent = "Toque para revisar ou encerrar";
+                finishBtn.className =
+                    "shrink-0 bg-gradient-to-r from-bistro-goldDark via-bistro-gold to-bistro-goldLight text-black font-bold text-sm sm:text-base px-5 py-3.5 rounded-2xl shadow-[0_6px_24px_rgba(212,175,55,0.4)] hover:brightness-110 flex items-center gap-2 transition-all duration-200 cursor-pointer active:scale-95";
+            } else {
+                titleEl.textContent = "Nenhum prato escolhido";
+                subEl.textContent = "Obrigatório escolher pelo menos 1 item";
+                finishBtn.className =
+                    "shrink-0 bg-stone-800 text-stone-400 border border-stone-700 font-semibold text-sm sm:text-base px-5 py-3.5 rounded-2xl flex items-center gap-2 transition-all duration-200 cursor-pointer active:scale-95";
+            }
+        }
+
+        // Define o sabor da calda do Berec sem alterar a quantidade do item
+        function setBerecFlavor(flavor) {
+            selectedBerecFlavor = flavor;
+            renderMenu();
+            renderCartDrawerItems();
+        }
+
+        // Avança da tela inicial para o cardápio (aceita nome digitado ou convidado padrão)
+        function handleAdvanceToMenu(event) {
+            event.preventDefault();
+            const input = document.getElementById("customer-name");
+            const typedName = input ? input.value.trim() : "";
+
+            customerName = typedName || "Convidado";
+            document.getElementById("display-customer-name").textContent = customerName;
+            document.getElementById("welcome-screen").classList.add("hidden");
+            document.getElementById("menu-screen").classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        // Volta para a tela inicial caso o cliente queira editar o nome
+        function backToWelcome() {
+            document.getElementById("menu-screen").classList.add("hidden");
+            document.getElementById("welcome-screen").classList.remove("hidden");
+            const input = document.getElementById("customer-name");
+            input.focus();
+        }
+
+        // Renderiza todos os cards do cardápio
+        function renderMenu() {
+            const container = document.getElementById("menu-container");
+            container.innerHTML = "";
+
+            MENU_DATA.forEach(section => {
+                const sectionEl = document.createElement("section");
+                sectionEl.id = section.id;
+                sectionEl.className = "scroll-mt-6 space-y-4";
+
+                sectionEl.innerHTML = `
+                    <div class="border-b border-bistro-border pb-2.5 flex items-end justify-between">
+                        <div>
+                            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-bistro-goldLight flex items-center gap-2">
+                                ${section.category}
+                            </h2>
+                            <p class="text-xs text-stone-400 mt-0.5">${section.subtitle}</p>
+                        </div>
+                        <span class="text-[11px] uppercase tracking-wider text-stone-500 font-medium">
+                            ${section.items.length} ${section.items.length === 1 ? 'opção' : 'opções'}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3.5" id="grid-${section.id}"></div>
+                `;
+
+                container.appendChild(sectionEl);
+                const gridEl = sectionEl.querySelector(`#grid-${section.id}`);
+
+                section.items.forEach(item => {
+                    const qty = orderState[item.id] || 0;
+                    const isSelected = qty > 0;
+
+                    const card = document.createElement("article");
+                    card.id = `card-${item.id}`;
+                    card.className = `rounded-2xl p-4 sm:p-5 border transition-all duration-200 ${
+                        isSelected 
+                            ? "bg-[#1d1924] border-bistro-gold shadow-[0_0_20px_rgba(212,175,55,0.12)]" 
+                            : "bg-bistro-card border-bistro-border hover:border-stone-700"
+                    }`;
+
+                    // Seletor de sabor exclusivo do Berec quando adicionado
+                    let flavorHTML = "";
+                    if (item.hasFlavorSelector && isSelected) {
+                        const optionsHTML = item.flavors.map(f => `
+                            <button type="button" onclick="event.stopPropagation(); setBerecFlavor('${f}')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                                    selectedBerecFlavor === f
+                                        ? "bg-bistro-gold text-black border-bistro-gold font-bold shadow-sm"
+                                        : "bg-bistro-bg text-stone-300 border-bistro-border hover:border-bistro-gold/60"
+                                }">
+                                ${f}
+                            </button>
+                        `).join("");
+
+                        flavorHTML = `
+                            <div class="mt-3.5 pt-3 border-t border-bistro-border/80">
+                                <p class="text-xs text-bistro-goldLight font-medium mb-2 flex items-center gap-1.5">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                    Escolha o sabor da calda do Berec: <strong class="text-bistro-gold">${selectedBerecFlavor}</strong>
+                                </p>
+                                <div class="flex flex-wrap gap-2">
+                                    ${optionsHTML}
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="space-y-1.5 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-serif text-lg sm:text-xl font-bold text-stone-100">
+                                        ${item.name}
+                                    </h3>
+                                    ${item.tag ? `
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-bistro-gold/15 text-bistro-gold border border-bistro-gold/30">
+                                            ${item.tag}
+                                        </span>
+                                    ` : ""}
+                                </div>
+                                <p class="text-xs sm:text-sm text-stone-400 leading-relaxed">
+                                    ${item.description}
+                                </p>
+                            </div>
+
+                            <!-- Controles de Quantidade -->
+                            <div class="shrink-0 pt-0.5">
+                                ${qty === 0 ? `
+                                    <button type="button" onclick="updateQuantity('${item.id}', 1)"
+                                        class="px-4 py-2.5 rounded-xl bg-bistro-bg hover:bg-bistro-gold hover:text-black text-bistro-gold border border-bistro-gold/50 text-xs sm:text-sm font-semibold transition-all active:scale-95 flex items-center gap-1.5">
+                                        <i data-lucide="plus" class="w-4 h-4"></i>
+                                        <span>Pedir</span>
+                                    </button>
+                                ` : `
+                                    <div class="flex items-center gap-2 bg-bistro-bg border border-bistro-gold/60 rounded-xl p-1">
+                                        <button type="button" onclick="updateQuantity('${item.id}', -1)" aria-label="Diminuir quantidade"
+                                            class="w-8 h-8 rounded-lg bg-white/5 hover:bg-red-500/20 text-stone-200 hover:text-red-300 flex items-center justify-center transition active:scale-90">
+                                            <i data-lucide="${qty === 1 ? 'trash-2' : 'minus'}" class="w-4 h-4"></i>
+                                        </button>
+                                        <span class="w-6 text-center font-bold text-sm text-bistro-goldLight">
+                                            ${qty}
+                                        </span>
+                                        <button type="button" onclick="updateQuantity('${item.id}', 1)" aria-label="Aumentar quantidade"
+                                            class="w-8 h-8 rounded-lg bg-bistro-gold text-black hover:brightness-110 flex items-center justify-center transition active:scale-90">
+                                            <i data-lucide="plus" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                        ${flavorHTML}
+                    `;
+
+                    gridEl.appendChild(card);
+                });
+            });
+
+            lucide.createIcons();
+            updateFooterUI();
+        }
+
+        // Atualiza quantidade de um item
+        function updateQuantity(itemId, delta) {
+            const current = orderState[itemId] || 0;
+            const next = Math.max(0, current + delta);
+
+            if (next === 0) {
+                delete orderState[itemId];
+            } else {
+                orderState[itemId] = next;
+            }
+
+            renderMenu();
+            renderCartDrawerItems();
+
+            // Se acabou de adicionar o Berec, rola suavemente para exibir o seletor de calda completo acima do rodapé
+            if (current === 0 && next > 0 && itemId === "sob-2") {
+                setTimeout(() => {
+                    const berecCard = document.getElementById("card-sob-2");
+                    if (berecCard) {
+                        berecCard.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                }, 60);
+            }
+        }
+
+        // Exibe alerta animado quando tenta encerrar com 0 itens
+        function showToast(message) {
+            const toast = document.getElementById("toast-alert");
+            const msgEl = document.getElementById("toast-message");
+            msgEl.textContent = message;
+
+            toast.classList.remove("hidden");
+            toast.classList.remove("animate-shake");
+            void toast.offsetWidth; // Força reflow para reiniciar animação
+            toast.classList.add("animate-shake");
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 3500);
+        }
+
+        // Abre/fecha a gaveta de revisão do pedido
+        function toggleCartDrawer() {
+            const drawer = document.getElementById("cart-drawer");
+            const isHidden = drawer.classList.contains("hidden");
+
+            if (isHidden) {
+                renderCartDrawerItems();
+                drawer.classList.remove("hidden");
+            } else {
+                drawer.classList.add("hidden");
+            }
+        }
+
+        // Renderiza a lista de itens dentro da gaveta de revisão
+        function renderCartDrawerItems() {
+            const container = document.getElementById("cart-drawer-items");
+            const total = getTotalItemsCount();
+
+            if (total === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 space-y-2">
+                        <p class="text-stone-400 text-sm">Sua comanda ainda está vazia.</p>
+                        <p class="text-xs text-stone-500">Escolha pelo menos 1 prato no cardápio para continuar!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = "";
+            MENU_DATA.forEach(section => {
+                section.items.forEach(item => {
+                    const qty = orderState[item.id] || 0;
+                    if (qty > 0) {
+                        const extraInfo = item.hasFlavorSelector ? ` • Calda: ${selectedBerecFlavor}` : "";
+                        html += `
+                            <div class="flex items-center justify-between gap-3 bg-bistro-bg border border-bistro-border p-3.5 rounded-2xl">
+                                <div>
+                                    <span class="text-[10px] uppercase tracking-wider text-bistro-gold font-semibold">${section.category}</span>
+                                    <h4 class="font-serif font-bold text-stone-100 text-base">${item.name}</h4>
+                                    <p class="text-xs text-stone-400">Qtd: ${qty}${extraInfo}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" onclick="updateQuantity('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-white/5 text-stone-300 flex items-center justify-center">
+                                        <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <span class="w-6 text-center text-sm font-bold text-bistro-gold">${qty}</span>
+                                    <button type="button" onclick="updateQuantity('${item.id}', 1)" class="w-8 h-8 rounded-lg bg-bistro-gold text-black flex items-center justify-center">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+            });
+
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        // Limpa todo o pedido
+        function clearOrder() {
+            Object.keys(orderState).forEach(key => delete orderState[key]);
+            renderMenu();
+            renderCartDrawerItems();
+        }
+
+        // Monta a mensagem formatada para o WhatsApp (apenas Nome + Itens)
+        function buildWhatsAppMessage() {
+            let lines = [];
+            lines.push("🍽️ *NOVO PEDIDO — LE PETIT ERICK* 🍽️");
+            if (customerName) {
+                lines.push(`👤 *Cliente:* ${customerName}`);
+            }
+            lines.push("────────────────────");
+
+            MENU_DATA.forEach(section => {
+                const sectionItems = section.items.filter(item => (orderState[item.id] || 0) > 0);
+                if (sectionItems.length > 0) {
+                    lines.push(`\n*${section.category.toUpperCase()}:*`);
+                    sectionItems.forEach(item => {
+                        const qty = orderState[item.id];
+                        const flavorTag = item.hasFlavorSelector ? ` _(Calda: ${selectedBerecFlavor})_` : "";
+                        lines.push(`• ${qty}x *${item.name}*${flavorTag}`);
+                    });
+                }
+            });
+
+            lines.push("\n────────────────────");
+            lines.push(`✅ *Total de itens:* ${getTotalItemsCount()}`);
+
+            return lines.join("\n");
+        }
+
+        // Valida e finaliza o pedido enviando ao WhatsApp
+        function handleFinishOrder() {
+            const total = getTotalItemsCount();
+
+            if (total === 0) {
+                const finishBtn = document.getElementById("btn-finish-order");
+                finishBtn.classList.remove("animate-shake");
+                void finishBtn.offsetWidth;
+                finishBtn.classList.add("animate-shake");
+
+                showToast("Obrigatório escolher pelo menos 1 item do cardápio antes de encerrar!");
+                return;
+            }
+
+            const messageText = buildWhatsAppMessage();
+            const encodedMessage = encodeURIComponent(messageText);
+            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
+
+            // Atualiza prévia e link direto no modal
+            document.getElementById("whatsapp-preview-text").textContent = messageText;
+            document.getElementById("whatsapp-direct-link").href = whatsappUrl;
+
+            const modal = document.getElementById("confirm-modal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            lucide.createIcons();
+
+            // Abre o WhatsApp automaticamente em nova aba
+            window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+        }
+
+        // Fecha o modal de confirmação
+        function closeConfirmModal() {
+            const modal = document.getElementById("confirm-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        // Copia o texto formatado da comanda (fallback)
+        function copyOrderText() {
+            const text = document.getElementById("whatsapp-preview-text").textContent;
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand("copy");
+                const btn = document.getElementById("btn-copy-order");
+                btn.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-400"></i><span class="text-emerald-400">Copiado!</span>`;
+                lucide.createIcons();
+                setTimeout(() => {
+                    btn.innerHTML = `<i data-lucide="copy" class="w-4 h-4 text-bistro-gold"></i><span>Copiar Texto</span>`;
+                    lucide.createIcons();
+                }, 2200);
+            } catch (err) {
+                showToast("Não foi possível copiar automaticamente.");
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // Inicializa o cardápio ao carregar a página
+        window.addEventListener("DOMContentLoaded", () => {
+            renderMenu();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
+```
